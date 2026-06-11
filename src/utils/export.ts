@@ -28,27 +28,30 @@ ${paths}
 `;
 }
 
+// R12 互換の POLYLINE/VERTEX/SEQEND 形式（最も広くサポートされる）
 function dxfPolyline(pl: Polyline, layer: string, panelHeight: number): string {
-  const lines: string[] = [
-    '0',
-    'LWPOLYLINE',
-    '8',
-    layer,
-    '90',
-    String(pl.points.length),
-    '70',
-    pl.closed ? '1' : '0',
+  const parts: string[] = [
+    '0', 'POLYLINE',
+    '8', layer,
+    '66', '1',
+    '70', pl.closed ? '1' : '0',
   ];
   for (const p of pl.points) {
     // DXF は y 軸が上向きなので反転する
-    lines.push('10', fmt(p.x), '20', fmt(panelHeight - p.y));
+    parts.push('0', 'VERTEX', '8', layer, '10', fmt(p.x), '20', fmt(panelHeight - p.y));
   }
-  return lines.join('\n');
+  parts.push('0', 'SEQEND', '8', layer);
+  return parts.join('\n');
+}
+
+function dxfLayer(name: string): string[] {
+  return ['0', 'LAYER', '2', name, '70', '0', '62', '7', '6', 'Continuous'];
 }
 
 /**
- * DXF (R12) 書き出し。単位 mm、LWPOLYLINE エンティティ。
+ * DXF (R12 / AC1009) 書き出し。単位 mm、POLYLINE エンティティ。
  * PANEL レイヤー：パネル外形、GROOVES レイヤー：溝の中心線。
+ * R12 は最も広くサポートされる形式で、ほぼすべての CAD / CAM ソフトで開ける。
  */
 export function buildDXF(polylines: Polyline[], params: PatternParams): string {
   const { panelWidth: w, panelHeight: h } = params;
@@ -56,11 +59,14 @@ export function buildDXF(polylines: Polyline[], params: PatternParams): string {
     '0', 'SECTION', '2', 'HEADER',
     '9', '$ACADVER', '1', 'AC1009',
     '9', '$INSUNITS', '70', '4',
+    '9', '$EXTMIN', '10', '0.0', '20', '0.0',
+    '9', '$EXTMAX', '10', fmt(w), '20', fmt(h),
     '0', 'ENDSEC',
     '0', 'SECTION', '2', 'TABLES',
-    '0', 'TABLE', '2', 'LAYER', '70', '2',
-    '0', 'LAYER', '2', 'PANEL', '70', '0', '62', '7', '6', 'CONTINUOUS',
-    '0', 'LAYER', '2', 'GROOVES', '70', '0', '62', '7', '6', 'CONTINUOUS',
+    '0', 'TABLE', '2', 'LAYER', '70', '3',
+    ...dxfLayer('0'),
+    ...dxfLayer('PANEL'),
+    ...dxfLayer('GROOVES'),
     '0', 'ENDTAB',
     '0', 'ENDSEC',
     '0', 'SECTION', '2', 'ENTITIES',
