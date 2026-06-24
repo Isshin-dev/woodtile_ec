@@ -66,17 +66,21 @@ function voronoiPattern(params: PatternParams): Polyline[] {
     ((Math.round(params.panelWidth) * 73856093) ^
       (Math.round(params.panelHeight) * 19349663)) >>>
     0;
-  return generateWithRotation(params, (b) => {
-    const cols = Math.max(1, Math.ceil(b.w / s));
-    const rows = Math.max(1, Math.ceil(b.h / s));
+  return generateWithRotation(params, (b, center) => {
+    const xOff = center.x % s;
+    const yOff = center.y % s;
+    const xStart = xOff + Math.floor((b.x - xOff) / s) * s;
+    const yStart = yOff + Math.floor((b.y - yOff) / s) * s;
+    const cols = Math.max(1, Math.ceil((b.x + b.w - xStart) / s) + 1);
+    const rows = Math.max(1, Math.ceil((b.y + b.h - yStart) / s) + 1);
     if (cols * rows > 5000) return [];
     const rand = mulberry32(seed);
     const sites: Point[] = [];
     for (let iy = 0; iy < rows; iy++) {
       for (let ix = 0; ix < cols; ix++) {
         sites.push({
-          x: b.x + (ix + 0.5) * s + (rand() - 0.5) * s * 0.8,
-          y: b.y + (iy + 0.5) * s + (rand() - 0.5) * s * 0.8,
+          x: xStart + (ix + 0.5) * s + (rand() - 0.5) * s * 0.8,
+          y: yStart + (iy + 0.5) * s + (rand() - 0.5) * s * 0.8,
         });
       }
     }

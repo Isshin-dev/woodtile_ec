@@ -4,12 +4,14 @@ import { generateWithRotation } from '../utils/geometry';
 /** 正方形グリッド */
 function squarePattern(params: PatternParams): Polyline[] {
   const s = Math.max(params.tileSize, 1);
-  return generateWithRotation(params, (b) => {
+  return generateWithRotation(params, (b, center) => {
+    const ox = center.x % s;
+    const oy = center.y % s;
     const lines: Polyline[] = [];
-    for (let x = Math.floor(b.x / s) * s; x <= b.x + b.w; x += s) {
+    for (let x = Math.floor((b.x - ox) / s) * s + ox; x <= b.x + b.w; x += s) {
       lines.push({ points: [{ x, y: b.y }, { x, y: b.y + b.h }], closed: false });
     }
-    for (let y = Math.floor(b.y / s) * s; y <= b.y + b.h; y += s) {
+    for (let y = Math.floor((b.y - oy) / s) * s + oy; y <= b.y + b.h; y += s) {
       lines.push({ points: [{ x: b.x, y }, { x: b.x + b.w, y }], closed: false });
     }
     return lines;

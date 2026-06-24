@@ -5,18 +5,20 @@ import { dedupeSegments, generateWithRotation } from '../utils/geometry';
 function hexagonPattern(params: PatternParams): Polyline[] {
   const w = Math.max(params.tileSize, 1);
   const R = w / Math.sqrt(3);
-  return generateWithRotation(params, (b) => {
+  return generateWithRotation(params, (b, center) => {
     const segs: [Point, Point][] = [];
     const rowH = 1.5 * R;
-    const row0 = Math.floor(b.y / rowH) - 1;
-    const row1 = Math.ceil((b.y + b.h) / rowH) + 1;
+    const xOff = center.x % w;
+    const yOff = center.y % rowH;
+    const row0 = Math.floor((b.y - yOff) / rowH) - 1;
+    const row1 = Math.ceil((b.y + b.h - yOff) / rowH) + 1;
     for (let row = row0; row <= row1; row++) {
-      const cy = row * rowH;
-      const offset = (((row % 2) + 2) % 2) * (w / 2);
-      const col0 = Math.floor((b.x - offset) / w) - 1;
-      const col1 = Math.ceil((b.x + b.w - offset) / w) + 1;
+      const cy = row * rowH + yOff;
+      const colOff = (((row % 2) + 2) % 2) * (w / 2);
+      const col0 = Math.floor((b.x - xOff - colOff) / w) - 1;
+      const col1 = Math.ceil((b.x + b.w - xOff - colOff) / w) + 1;
       for (let col = col0; col <= col1; col++) {
-        const cx = col * w + offset;
+        const cx = col * w + xOff + colOff;
         const verts: Point[] = [];
         for (let k = 0; k < 6; k++) {
           const ang = Math.PI / 2 + (k * Math.PI) / 3;

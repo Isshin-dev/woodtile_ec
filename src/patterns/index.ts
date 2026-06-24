@@ -49,11 +49,13 @@ const byId = new Map(PRESET_PATTERNS.map((d) => [d.id, d]));
 function customPattern(params: PatternParams, tile: EditableTile): Polyline[] {
   const s = Math.max(params.tileSize, 1);
   const { even, odd } = tileCellCurves(tile);
-  return generateWithRotation(params, (b) => {
-    const ix0 = Math.floor(b.x / s) - 1;
-    const ix1 = Math.ceil((b.x + b.w) / s) + 1;
-    const iy0 = Math.floor(b.y / s) - 1;
-    const iy1 = Math.ceil((b.y + b.h) / s) + 1;
+  return generateWithRotation(params, (b, center) => {
+    const xOff = center.x % s;
+    const yOff = center.y % s;
+    const ix0 = Math.floor((b.x - xOff) / s) - 1;
+    const ix1 = Math.ceil((b.x + b.w - xOff) / s) + 1;
+    const iy0 = Math.floor((b.y - yOff) / s) - 1;
+    const iy1 = Math.ceil((b.y + b.h - yOff) / s) + 1;
     if ((ix1 - ix0) * (iy1 - iy0) > 15000) return [];
     const out: Polyline[] = [];
     for (let iy = iy0; iy <= iy1; iy++) {
@@ -62,7 +64,7 @@ function customPattern(params: PatternParams, tile: EditableTile): Polyline[] {
         for (const pl of set) {
           out.push({
             closed: pl.closed,
-            points: pl.points.map((p) => ({ x: (ix + p.x) * s, y: (iy + p.y) * s })),
+            points: pl.points.map((p) => ({ x: (ix + p.x) * s + xOff, y: (iy + p.y) * s + yOff })),
           });
         }
       }

@@ -11,13 +11,15 @@ function turkishPattern(params: PatternParams): Polyline[] {
   const R = s / 2;
   // 2 つの正方形の辺の交点までの距離
   const inner = R / Math.SQRT2 / Math.cos(Math.PI / 8);
-  return generateWithRotation(params, (b) => {
-    const cols = Math.ceil(b.w / s) + 1;
-    const rows = Math.ceil(b.h / s) + 1;
+  return generateWithRotation(params, (b, center) => {
+    const cols = Math.ceil(b.w / s) + 2;
+    const rows = Math.ceil(b.h / s) + 2;
     if (cols * rows > 15000) return [];
     const out: Polyline[] = [];
-    const x0 = Math.floor(b.x / s) * s;
-    const y0 = Math.floor(b.y / s) * s;
+    const xOff = center.x % s;
+    const yOff = center.y % s;
+    const x0 = Math.floor((b.x - xOff) / s) * s + xOff;
+    const y0 = Math.floor((b.y - yOff) / s) * s + yOff;
     for (let y = y0; y <= b.y + b.h + s; y += s) {
       for (let x = x0; x <= b.x + b.w + s; x += s) {
         const pts: Point[] = [];

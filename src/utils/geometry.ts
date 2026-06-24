@@ -87,9 +87,15 @@ export function clipPolylineToRect(poly: Polyline, rect: Rect): Polyline[] {
  * 回転前の座標系で十分広い範囲を生成させ、パネル中心まわりに回転後、
  * パネル矩形 (0,0)-(W,H) でクリップする。
  */
+/**
+ * パターン生成の共通ラッパー。
+ * 回転前の座標系で十分広い範囲を生成させ、パネル中心まわりに回転後、
+ * パネル矩形 (0,0)-(W,H) でクリップする。
+ * center はパネル中心（= 回転軸）で、各パターンがグリッドを中央揃えするために使う。
+ */
 export function generateWithRotation(
   params: PatternParams,
-  gen: (bounds: Rect) => Polyline[],
+  gen: (bounds: Rect, center: Point) => Polyline[],
 ): Polyline[] {
   const panel: Rect = { x: 0, y: 0, w: params.panelWidth, h: params.panelHeight };
   const c: Point = { x: panel.w / 2, y: panel.h / 2 };
@@ -105,7 +111,7 @@ export function generateWithRotation(
   const maxX = Math.max(...corners.map((p) => p.x)) + margin;
   const minY = Math.min(...corners.map((p) => p.y)) - margin;
   const maxY = Math.max(...corners.map((p) => p.y)) + margin;
-  const lines = gen({ x: minX, y: minY, w: maxX - minX, h: maxY - minY });
+  const lines = gen({ x: minX, y: minY, w: maxX - minX, h: maxY - minY }, c);
   const rotated =
     rad === 0
       ? lines
