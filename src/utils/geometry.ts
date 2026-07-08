@@ -9,6 +9,42 @@ export interface Rect {
 
 export const deg2rad = (d: number): number => (d * Math.PI) / 180;
 
+/** 自動フィット結果：パネルに収める実寸と、横・縦の個数 */
+export interface TilingFit {
+  /** 実際に敷き詰める 1 マスの寸法 mm（基準にした軸にピッタリ整数個並ぶ） */
+  size: number;
+  /** 横方向の個数 */
+  cols: number;
+  /** 縦方向の個数 */
+  rows: number;
+}
+
+/** ピッタリ合わせる基準にする軸 */
+export type FitPriority = 'cols' | 'rows';
+
+/**
+ * パネル W×H に対し、基準軸（横 or 縦）の枚数がピッタリ収まる 1 マス寸法を求め、
+ * もう一方の軸は最も近い整数枚数に丸める。
+ *
+ * 例: W300×H500, priority='cols', count=3 → size100（横3枚ピッタリ、縦は5枚）
+ * 丸めた側は中央寄せ（generateWithRotation 側）で上下または左右が
+ * 対称に切れるようにする。
+ */
+export function computeTilingFitByCount(
+  W: number,
+  H: number,
+  count: number,
+  priority: FitPriority,
+): TilingFit {
+  const n = Math.max(1, Math.round(count));
+  if (priority === 'cols') {
+    const size = W / n;
+    return { size, cols: n, rows: Math.max(1, Math.round(H / size)) };
+  }
+  const size = H / n;
+  return { size, cols: Math.max(1, Math.round(W / size)), rows: n };
+}
+
 export function rotatePoint(p: Point, c: Point, rad: number): Point {
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
@@ -106,10 +142,24 @@ export function generateWithRotation(
   const minY = Math.min(...corners.map((p) => p.y)) - margin;
   const maxY = Math.max(...corners.map((p) => p.y)) + margin;
   const lines = gen({ x: minX, y: minY, w: maxX - minX, h: maxY - minY });
-  const rotated =
-    rad === 0
+  // 中央寄せ：パターンは原点(0)基準のグリッドで生成されるので、
+  // パネル内で対称に切れるよう全体を平行移動する。
+  // 割り切れる軸ではオフセット 0（そのままピッタリ）、割り切れない軸では
+  // 端の欠けが上下／左右で等しくなる量だけずらす。
+  const s = Math.max(params.tileSize, 1);
+  const offX = (panel.w - Math.max(1, Math.round(panel.w / s)) * s) / 2;
+  const offY = (panel.h - Math.max(1, Math.round(panel.h / s)) * s) / 2;
+  const centered =
+    offX === 0 && offY === 0
       ? lines
       : lines.map((pl) => ({
+          ...pl,
+          points: pl.points.map((p) => ({ x: p.x + offX, y: p.y + offY })),
+        }));
+  const rotated =
+    rad === 0
+      ? centered
+      : centered.map((pl) => ({
           ...pl,
           points: pl.points.map((p) => rotatePoint(p, c, rad)),
         }));
