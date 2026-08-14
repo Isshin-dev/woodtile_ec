@@ -129,6 +129,8 @@ function CountStepper({ label, value, onChange, active, min = 1, max = 100 }: Co
 interface Props {
   params: PatternParams;
   onChange: (params: PatternParams) => void;
+  materialThickness: number;
+  onMaterialThicknessChange: (value: number) => void;
   /** 枚数と基準方向から自動計算した実寸・個数 */
   fit: TilingFit;
   fitPriority: FitPriority;
@@ -142,6 +144,8 @@ interface Props {
 export default function ParameterPanel({
   params,
   onChange,
+  materialThickness,
+  onMaterialThicknessChange,
   fit,
   fitPriority,
   onFitPriorityChange,
@@ -176,6 +180,51 @@ export default function ParameterPanel({
             step={10}
             onChange={(v) => set('panelHeight', v)}
           />
+        </div>
+        <div>
+          <span className="mb-1 block text-xs">板厚</span>
+          <div className="grid grid-cols-3 border border-black text-xs">
+            <button
+              type="button"
+              onClick={() => onMaterialThicknessChange(9)}
+              className={`px-2 py-2 ${materialThickness === 9 ? 'bg-black text-white' : 'bg-white hover:bg-neutral-100'}`}
+            >
+              9 mm
+            </button>
+            <button
+              type="button"
+              onClick={() => onMaterialThicknessChange(12)}
+              className={`border-l border-black px-2 py-2 ${materialThickness === 12 ? 'bg-black text-white' : 'bg-white hover:bg-neutral-100'}`}
+            >
+              12 mm
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (materialThickness === 9 || materialThickness === 12) onMaterialThicknessChange(15);
+              }}
+              className={`border-l border-black px-2 py-2 ${materialThickness !== 9 && materialThickness !== 12 ? 'bg-black text-white' : 'bg-white hover:bg-neutral-100'}`}
+            >
+              カスタム
+            </button>
+          </div>
+          {materialThickness !== 9 && materialThickness !== 12 && (
+            <label className="mt-2 flex items-center gap-2 text-xs">
+              <input
+                type="number"
+                value={materialThickness}
+                min={0.5}
+                max={30}
+                step={0.1}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  if (Number.isFinite(value)) onMaterialThicknessChange(value);
+                }}
+                className="w-full border border-black px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-black"
+              />
+              <span className="text-neutral-500">mm</span>
+            </label>
+          )}
         </div>
         <div>
           <span className="mb-1 block text-xs">敷き詰め方向の基準</span>

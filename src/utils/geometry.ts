@@ -126,6 +126,7 @@ export function clipPolylineToRect(poly: Polyline, rect: Rect): Polyline[] {
 export function generateWithRotation(
   params: PatternParams,
   gen: (bounds: Rect) => Polyline[],
+  gridPitch: Partial<Pick<Rect, 'w' | 'h'>> = {},
 ): Polyline[] {
   const panel: Rect = { x: 0, y: 0, w: params.panelWidth, h: params.panelHeight };
   const c: Point = { x: panel.w / 2, y: panel.h / 2 };
@@ -147,8 +148,10 @@ export function generateWithRotation(
   // 割り切れる軸ではオフセット 0（そのままピッタリ）、割り切れない軸では
   // 端の欠けが上下／左右で等しくなる量だけずらす。
   const s = Math.max(params.tileSize, 1);
-  const offX = (panel.w - Math.max(1, Math.round(panel.w / s)) * s) / 2;
-  const offY = (panel.h - Math.max(1, Math.round(panel.h / s)) * s) / 2;
+  const pitchX = Math.max(gridPitch.w ?? s, 1);
+  const pitchY = Math.max(gridPitch.h ?? s, 1);
+  const offX = (panel.w - Math.max(1, Math.round(panel.w / pitchX)) * pitchX) / 2;
+  const offY = (panel.h - Math.max(1, Math.round(panel.h / pitchY)) * pitchY) / 2;
   const centered =
     offX === 0 && offY === 0
       ? lines

@@ -5,9 +5,9 @@ import { dedupeSegments, generateWithRotation } from '../utils/geometry';
 function hexagonPattern(params: PatternParams): Polyline[] {
   const w = Math.max(params.tileSize, 1);
   const R = w / Math.sqrt(3);
+  const rowH = 1.5 * R;
   return generateWithRotation(params, (b) => {
     const segs: [Point, Point][] = [];
-    const rowH = 1.5 * R;
     const row0 = Math.floor(b.y / rowH) - 1;
     const row1 = Math.ceil((b.y + b.h) / rowH) + 1;
     for (let row = row0; row <= row1; row++) {
@@ -28,7 +28,7 @@ function hexagonPattern(params: PatternParams): Polyline[] {
       }
     }
     return dedupeSegments(segs);
-  });
+  }, { h: rowH });
 }
 
 const definition: PatternDefinition = {
